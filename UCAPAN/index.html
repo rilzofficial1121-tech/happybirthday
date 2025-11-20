@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Amplop Pink</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #ffa6ce; /* background pink awal */
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      transition: background-color 0.8s ease, background 0.8s ease;
+    }
+
+    /* saat reveal teks: background hitam */
+    body.reveal {
+      background: #000000;
+    }
+
+    /* saat gallery foto: background gradient pink */
+    body.gallery {
+      background: radial-gradient(circle at top, #ffb9de 0%, #ff6fb5 45%, #ff4a9e 85%);
+    }
+
+    /* fase akhir: semua hilang, layar hitam */
+    body.blackout {
+      background: #000000;
+    }
+
+    body.blackout .hearts-container,
+    body.blackout .side-img,
+    body.blackout .envelope-box,
+    body.blackout .message-final,
+    body.blackout .photo-stage {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* area tengah, jadi “panggung” animasi */
+    .scene {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* layer hujan love (di bawah gambar-gambar) */
+    .hearts-container {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+
+    /* ====== GAMBAR SAMPING KIRI & KANAN ====== */
+    .side-img {
+      position: absolute;
+      top: 85%;                   /* posisi vertikal */
+      transform: translateY(-50%);
+      z-index: 12;
+      filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.18));
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+
+    .side-left {
+      left: 0vw;
+    }
+
+    .side-right {
+      right: 0vw;
+    }
+
+    .side-photo {
+      max-width: 220px;
+      width: 50vw;
+      height: auto;
+    }
+
+    /* amplop di tengah (container, tidak bergoyang) */
+    .envelope-box {
+      position: relative;
+      filter: drop-shadow(0 10px 25px rgba(0, 0, 0, 0.18));
+      z-index: 3; /* paling depan */
+      display: inline-block;
+      transition: opacity 0.8s ease, transform 0.8s ease;
+      cursor: pointer;
+    }
+
+    /* teks di atas amplop */
+    .envelope-title {
+      position: absolute;
+      bottom: 100%;              /* tepat di atas amplop */
+      left: 50%;
+      transform: translate(-50%, -16px); /* naik sedikit */
+      padding: 6px 14px;
+      font-size: 18px;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: 1px;
+      text-align: center;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+      white-space: nowrap;
+    }
+
+    /* gambar amplop — HANYA INI yang bergoyang */
+    .envelope-img {
+      display: block;
+      max-width: 360px;  /* atur sesuai ukuran */
+      width: 60vw;
+      max-height: 70vh;
+      height: auto;
+
+      animation: wiggle 2.2s ease-in-out infinite;
+      transform-origin: center bottom;
+    }
+
+    /* ====== LOVE FALLING ====== */
+    .heart-fall {
+      position: absolute;
+      top: -40px;            /* mulai sedikit di atas layar */
+      width: 18px;
+      height: 18px;
+      background: #ff4b7a;
+      transform: rotate(-45deg);
+      transform-origin: center;
+      animation-name: fall-heart;
+      animation-timing-function: linear;
+      animation-iteration-count: infinite;
+      opacity: 0;
+    }
+
+    /* bentuk hati pakai dua lingkaran di atas kotak miring */
+    .heart-fall::before,
+    .heart-fall::after {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      background: #ff4b7a;
+      border-radius: 50%;
+    }
+
+    .heart-fall::before {
+      top: -9px;
+      left: 0;
+    }
+
+    .heart-fall::after {
+      left: 9px;
+      top: 0;
+    }
+
+    @keyframes fall-heart {
+      0% {
+        transform: translate3d(0, -10vh, 0) scale(var(--scale, 1)) rotate(-45deg);
+        opacity: 0;
+      }
+      10% {
+        opacity: 1;
+      }
+      100% {
+        transform: translate3d(0, 110vh, 0) scale(var(--scale, 1)) rotate(-45deg);
+        opacity: 0;
+      }
+    }
+
+    /* animasi goyang amplop (kecil dan lembut) */
+    @keyframes wiggle {
+      0%, 100% {
+        transform: translateY(0) rotate(0deg);
+      }
+      25% {
+        transform: translateY(-4px) rotate(-1.5deg);
+      }
+      50% {
+        transform: translateY(0px) rotate(1.5deg);
+      }
+      75% {
+        transform: translateY(-3px) rotate(-1deg);
+      }
+    }
+
+    /* ====== STATE REVEAL: SEMUA KONTEN HILANG SAAT AWAL TEKS ====== */
+    body.reveal .hearts-container,
+    body.reveal .side-img,
+    body.reveal .envelope-box {
+      opacity: 0;
+      transform: scale(1.05);
+    }
+
+    /* ====== PESAN AKHIR (TEKS KETIK) ====== */
+    .message-final {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 10;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.8s ease 0.4s; /* muncul sedikit telat */
+    }
+
+    .message-text {
+      max-width: 90%;
+      text-align: center;
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.5;
+      color: #ffffff;
+      text-shadow: 0 0 18px rgba(255, 0, 120, 0.7);
+      min-height: 3em; /* supaya area tidak loncat saat text nambah */
+    }
+
+    /* saat reveal, pesan boleh muncul */
+    body.reveal .message-final {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* saat gallery foto dimulai, pesan pelan-pelan menghilang */
+    body.gallery .message-final {
+      opacity: 0;
+    }
+
+    /* ====== STAGE FOTO-FOTO ====== */
+    .photo-stage {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 9;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.8s ease;
+    }
+
+    .photo-stage.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .photo-img {
+      max-width: 80vw;
+      max-height: 80vh;
+      border-radius: 18px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity 0.7s ease;
+    }
+
+    /* saat gallery aktif, munculkan lagi hujan love + 2 foto samping,
+       tapi amplop tetap menghilang */
+    body.reveal.gallery .hearts-container {
+      opacity: 1;
+      transform: none;
+    }
+
+    body.reveal.gallery .side-img {
+      opacity: 1;
+      transform: translateY(-50%);
+    }
+
+    body.reveal.gallery .message-final {
+      opacity: 0; /* teks pelan-pelan ilang saat foto mulai */
+    }
+  </style>
+</head>
+<body>
+  <div class="scene">
+    <!-- Layer hujan love -->
+    <div class="hearts-container" id="hearts"></div>
+
+    <!-- Gambar samping kiri -->
+    <div class="side-img side-left">
+      <img src="https://i.postimg.cc/QKcK0m2c/Loopy1.png" alt="Dekor kiri" class="side-photo" />
+    </div>
+
+    <!-- Gambar samping kanan -->
+    <div class="side-img side-right">
+      <img src="https://i.postimg.cc/6TZZW68s/Loopy2.png" alt="Dekor kanan" class="side-photo" />
+    </div>
+
+    <!-- Amplop di tengah -->
+    <div class="envelope-box" id="envelopeBox">
+      <div class="envelope-title">
+        HAIII ADA SURAT BUAT KAMUU !!
+      </div>
+
+      <img
+        src="https://i.postimg.cc/wtbNv75h/Amplop.png"
+        alt="Amplop"
+        class="envelope-img"
+      />
+    </div>
+
+    <!-- Pesan akhir setelah klik amplop -->
+    <div class="message-final" id="finalMessage">
+      <div
+        class="message-text"
+        id="messageText"
+        data-message="1"
+      ></div>
+    </div>
+
+    <!-- Stage untuk foto-foto setelah teks selesai -->
+    <div class="photo-stage" id="photoStage">
+      <img src="" alt="Foto sayang" class="photo-img" id="photoImage" />
+    </div>
+  </div>
+
+  <!-- sound ketikan -->
+  <audio id="typeSound" src="type.wav" preload="auto"></audio>
+
+  <!-- lagu bagian foto -->
+  <audio id="photoSound" src="https://philosophical-olive-w49psskgya.edgeone.app/SnapTik.Net_7566118588881308936.mp3" preload="auto"></audio>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      // ====== HUJAN LOVE (TERUS MUNCUL) ======
+      const heartsContainer = document.getElementById("hearts");
+      if (heartsContainer) {
+        const HEART_COUNT = 8; // jumlah hati di layar
+
+        function createHeart() {
+          const heart = document.createElement("div");
+          heart.className = "heart-fall";
+
+          // posisi horizontal acak (0–100vw)
+          const left = Math.random() * 100;
+
+          // durasi jatuh antara 6–10 detik (pelan)
+          const duration = 6 + Math.random() * 4;
+
+          // mulai animasi di tengah-tengah (delay negatif)
+          const offset = Math.random() * duration;
+
+          // skala hati (0.7–1.2)
+          const scale = 0.7 + Math.random() * 0.5;
+
+          heart.style.left = left + "vw";
+          heart.style.animationDuration = duration + "s";
+          heart.style.animationDelay = -offset + "s";
+          heart.style.setProperty("--scale", scale.toString());
+
+          heartsContainer.appendChild(heart);
+        }
+
+        for (let i = 0; i < HEART_COUNT; i++) {
+          createHeart();
+        }
+      }
+
+      // ====== ELEMENT REFERENSI ======
+      const envelopeBox   = document.getElementById("envelopeBox");
+      const messageTextEl = document.getElementById("messageText");
+      const typeSound     = document.getElementById("typeSound");
+      const photoStage    = document.getElementById("photoStage");
+      const photoImage    = document.getElementById("photoImage");
+      const photoSound    = document.getElementById("photoSound"); // lagu bagian foto
+
+      let revealed = false;
+
+      // ====== SOUND KETIK ======
+      function playTypeSound() {
+        if (!typeSound) return;
+        try {
+          typeSound.currentTime = 0;
+          typeSound.play();
+        } catch (e) {
+          // kalau autoplay diblokir, abaikan.
+        }
+      }
+
+      // ====== LAGU SAAT SLIDESHOW FOTO ======
+      function startPhotoMusic() {
+        if (!photoSound) return;
+        try {
+          photoSound.currentTime = 0;
+          photoSound.loop = true;   // lagu di-loop selama foto-foto
+          photoSound.play();
+        } catch (e) {
+          // ignore error autoplay
+        }
+      }
+
+      function stopPhotoMusic() {
+        if (!photoSound) return;
+        try {
+          photoSound.pause();
+          photoSound.currentTime = 0;
+        } catch (e) {}
+      }
+
+      // ====== SLIDESHOW FOTO (25 FOTO) ======
+      const PHOTO_LIST = [
+      "1.jpeg", 
+      "2.jpeg", 
+      "3.jpeg", 
+      "4.jpeg", 
+      "5.jpeg", 
+      ];
+      const PHOTO_DELAY = 2400; // jeda per foto (ms)
+
+      function startPhotoShow() {
+        if (!photoStage || !photoImage) return;
+
+        // mulai lagu untuk bagian foto-foto
+        startPhotoMusic();
+
+        // stage foto ditampilkan
+        photoStage.classList.add("show");
+
+        let index = 0;
+
+        function showNext() {
+          // kalau semua foto sudah tampil -> layar hitam akhir
+          if (index >= PHOTO_LIST.length) {
+            photoStage.classList.remove("show");     // sembunyikan foto
+            document.body.classList.remove("gallery");
+            document.body.classList.remove("reveal");
+            document.body.classList.add("blackout"); // full hitam
+            stopPhotoMusic();                        // matikan lagu
+            return;
+          }
+
+          const src = PHOTO_LIST[index];
+          index += 1;
+
+          // fade out foto lama
+          photoImage.style.opacity = 0;
+
+          setTimeout(() => {
+            photoImage.src = src;
+
+            // setelah gambar ke-load, baru fade in (tanpa sound efek)
+            photoImage.onload = () => {
+              photoImage.style.opacity = 1;
+            };
+          }, 300);
+
+          setTimeout(showNext, PHOTO_DELAY);
+        }
+
+        showNext();
+      }
+
+      // ====== TYPEWRITER PER HURUF ======
+      function startTypewriter() {
+        if (!messageTextEl) return;
+
+        const full = messageTextEl.dataset.message || "";
+        let index = 0;
+
+        messageTextEl.textContent = "";
+
+        function typeNext() {
+          if (index >= full.length) {
+            // ===== TEKS SUDAH SELESAI =====
+            // stop sound ketik
+            if (typeSound) {
+              try {
+                typeSound.pause();
+                typeSound.currentTime = 0;
+              } catch (e) {}
+            }
+
+            // kasih sedikit jeda biar huruf terakhir kebaca
+            setTimeout(() => {
+              // aktifkan mode gallery -> pesan mulai fade out
+              document.body.classList.add("gallery");
+
+              // tunggu sampai animasi hilang (delay+duration ≈ 1.2s) baru mulai foto
+              setTimeout(startPhotoShow, 1200);
+            }, 300);
+
+            return;
+          }
+
+          const ch = full.charAt(index);
+          messageTextEl.textContent += ch;
+
+          // mainkan sound kalau bukan spasi / newline
+          if (ch !== " " && ch !== "\n") {
+            playTypeSound();
+          }
+
+          index += 1;
+          setTimeout(typeNext, 70); // jeda per huruf (ms)
+        }
+
+        typeNext();
+      }
+
+      // ====== KLIK AMPLOP ======
+      if (envelopeBox) {
+        envelopeBox.addEventListener("click", function () {
+          if (revealed) return;
+          revealed = true;
+
+          // Tambah class di body -> trigger animasi CSS (fade ke hitam + teks muncul)
+          document.body.classList.add("reveal");
+
+          // Mulai efek typewriter setelah sedikit delay
+          setTimeout(startTypewriter, 600);
+        });
+      }
+    });
+  </script>
+</body>
+</html>
